@@ -11,11 +11,11 @@ ATTACKER_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/coap-example-attac
 SERVER_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/coap-example-server" 
 CLIENT_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/coap-example-client" 
 
-SCENARIOS=("normal" "cc_request" "zero_counter")
-#SCENARIOS=("zero_counter" )
-NODES=(20 40 60 80 100)
-#NODES=(100)
-TOTAL_RUNS=9
+#SCENARIOS=("normal" "cc_request" "zero_counter")
+SCENARIOS=("zero_counter")
+#NODES=(20 40 60 80 100)
+NODES=(100)
+TOTAL_RUNS=7
 
 # ==========================================
 # 2. PROGRESS CALCULATION SETUP
@@ -67,7 +67,7 @@ do
   do
     mkdir -p "$BASE_LOG_DIR/$s/log$n"
     
-    for r in $(seq 9 $TOTAL_RUNS)
+    for r in $(seq 6 $TOTAL_RUNS)
     do
       CURRENT_SIM=$((CURRENT_SIM + 1))
       PERCENT=$((CURRENT_SIM * 100 / TOTAL_SIMULATIONS))

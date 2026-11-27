@@ -8,7 +8,7 @@
  * 1 = Zero Counter Attack
  * 2 = CC Request Attack
  */
-#define ATTACK_MODE 0
+#define ATTACK_MODE 1
 
 /* ------------------------------------------------------------------------- */
 

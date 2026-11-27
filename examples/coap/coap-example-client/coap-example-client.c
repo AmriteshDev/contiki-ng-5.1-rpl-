@@ -12,6 +12,7 @@
 #include "net/netstack.h"
 #include "net/mac/tsch/tsch.h"
 #include "net/routing/routing.h"
+#include "net/routing/rpl-lite/rpl-icmp6.h"
 // #include "net/mac/tsch/tsch-queue.h"
 // #include "net/queuebuf.h"
 
@@ -140,6 +141,18 @@ PROCESS_THREAD(er_example_client, ev, data)
 
       /* Send CoAP request and wait for ACK/Response */
       COAP_BLOCKING_REQUEST(&server_ep, request, client_chunk_handler);
+
+      printf("[CTRL_OVERHEAD] node=%u | "
+             "DIS(tx=%u,rx=%u) | DIO(tx=%u,rx=%u) | "
+             "DAO(tx=%u,rx=%u) | DAOACK(tx=%u,rx=%u) | "
+             "CC_REQ(tx=%u,rx=%u) | CC_RESP(tx=%u,rx=%u)\n",
+             node_id,
+             rpl_ctrl_stats.dis_tx, rpl_ctrl_stats.dis_rx,
+             rpl_ctrl_stats.dio_tx, rpl_ctrl_stats.dio_rx,
+             rpl_ctrl_stats.dao_tx, rpl_ctrl_stats.dao_rx,
+             rpl_ctrl_stats.dao_ack_tx, rpl_ctrl_stats.dao_ack_rx,
+             rpl_ctrl_stats.cc_req_tx, rpl_ctrl_stats.cc_req_rx,
+             rpl_ctrl_stats.cc_resp_tx, rpl_ctrl_stats.cc_resp_rx);
 
       printf("Request Finished \n");
     }

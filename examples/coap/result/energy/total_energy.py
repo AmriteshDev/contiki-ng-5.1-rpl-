@@ -22,6 +22,12 @@ CSV_FILES = {
 OUTPUT_IMAGE = "Total_TX_Energy_Comparison.png"
 EXPECTED_NODES = [20, 40, 60, 80, 100] 
 
+# attack A1 = Zero Counter
+# attack A2 = CC Request
+
+plt.rcParams['font.family'] = 'Arial'
+LABELS = ["Without Attack", "With Attack A1", "With Attack A2"]
+
 def get_total_avg_energy(filepath):
     """CSV se Nodes aur Average Energy ko dictionary me extract karta hai"""
     data = {}
@@ -60,9 +66,9 @@ def plot_graph():
 
     # Set up the bar graph positions
     x = np.arange(len(EXPECTED_NODES))
-    width = 0.25 # Teen bars ke liye 0.25 width theek hai
+    width = 0.26 # Teen bars ke liye 0.25 width theek hai
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(8, 5))
 
     # Plot bars dynamically
     offsets = [-width, 0, width]
@@ -77,7 +83,7 @@ def plot_graph():
     for i, (label, (filepath)) in enumerate(CSV_FILES.items()):
         bars = ax.bar(
             x + offsets[i], plot_data[label], width,
-            label=label, 
+            label=LABELS[i], 
             color='white',         # <--- CHANGE: Background white rahega (koi color fill nahi hoga)
             edgecolor=colors[i],   # <--- CHANGE: Border aur Hatch lines par yeh color apply hoga
             hatch=hatches[i],      
@@ -88,28 +94,34 @@ def plot_graph():
 
         
     # ax.set_title('Average Transmit (TX) Energy Per Node vs Network Size', fontsize=14, fontweight='bold', pad=15)
-    ax.set_xlabel('Number of Nodes', fontsize=12, fontweight='bold')
-    ax.set_ylabel('Total TX Energy Consumption (mJ)', fontsize=12, fontweight='bold')
+    ax.set_xlabel('Number of Nodes', fontsize=15)
+    ax.set_ylabel('Total TX Energy Consumption (mJ)', fontsize=15)
 
     
     ax.set_xticks(x)
     ax.set_xticklabels([str(n) for n in EXPECTED_NODES])
-    ax.legend(title="Scenarios", fontsize=10, loc='upper left')
+
+    # X-axis and Y-axis numerical tick labels
+    ax.tick_params(axis='both', labelsize=13)
+
+    ax.ticklabel_format(style='plain', axis='y')
+    # ax.legend(title="Scenarios", fontsize=10, loc='upper left')
+    ax.legend( fontsize=14, loc='lower center', bbox_to_anchor=(0.5, 1), ncol=3)
     ax.grid(axis='y', linestyle='--', alpha=0.7, zorder=0)
 
     # [FIXED] Add exact values on top of bars (Bina "CC Request" pe depend hue)
-    for bars in bars_list:
-        for bar in bars:
-            height = bar.get_height()
-            if height > 0:
-                # Text offset ko directly bar ki height ka 2% bana diya
-                ax.text(bar.get_x() + bar.get_width()/2., height + (height * 0.02),
-                        f'{height:.1f}', ha='center', va='bottom', fontsize=9, rotation=45, fontweight='bold')
+    # for bars in bars_list:
+    #     for bar in bars:
+    #         height = bar.get_height()
+    #         if height > 0:
+    #             # Text offset ko directly bar ki height ka 2% bana diya
+    #             ax.text(bar.get_x() + bar.get_width()/2., height + (height * 0.02),
+    #                     f'{height:.1f}', ha='center', va='bottom', fontsize=9, rotation=45, fontweight='bold')
 
     # Save Graph
-    ax.margins(y=0.15)
+    ax.margins(y=0.05)
     plt.tight_layout()
-    plt.savefig(OUTPUT_IMAGE, dpi=300)
+    plt.savefig(OUTPUT_IMAGE, dpi=1000)
     print(f"\nGraph successfully saved as '{OUTPUT_IMAGE}'")
 
 if __name__ == "__main__":

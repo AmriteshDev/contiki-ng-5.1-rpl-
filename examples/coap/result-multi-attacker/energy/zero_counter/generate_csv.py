@@ -11,7 +11,7 @@ SCENARIO_NAME = "zero_counter"
 
 ATTACKERS = [1, 3, 5] 
 FIXED_NODE_COUNT = 60
-TOTAL_RUNS = 5 
+TOTAL_RUNS = 10
 # --- DIRECTORY CONFIGURATION ---
 # Ye script .../energy/normal/ ke andar hogi. 
 # Logs .../logs/normal/ me hain.
@@ -127,8 +127,8 @@ def parse_and_compute(filename):
     
     avg_network_mj = avg_cpu_mj + avg_lpm_mj + avg_deep_lpm_mj + avg_tx_mj + avg_rx_mj
 
-    attacker_str = ";".join(str(a) for a in sorted(attacker_ids)) if attacker_ids else "NA"
-    victim_str = ";".join(str(v) for v in sorted(victim_ids)) if victim_ids else "NA"
+    attacker_str ="|".join(str(a) for a in sorted(attacker_ids)) if attacker_ids else "NA"
+    victim_str ="|".join(str(v) for v in sorted(victim_ids)) if victim_ids else "NA"
     return (total_nodes_in_log, attacker_str, victim_str, avg_cpu_mj, avg_lpm_mj, avg_deep_lpm_mj, 
             avg_tx_mj, avg_rx_mj, avg_network_mj, total_network_mj, total_tx_mj, total_rx_mj, valid_nodes_count)
 

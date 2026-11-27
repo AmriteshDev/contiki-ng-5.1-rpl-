@@ -16,8 +16,15 @@ CSV_FILES = {
 # Nodes ki jagah attackers use honge
 EXPECTED_ATTACKERS = [1, 3, 5]
 
-OUTPUT_AVG_RTT   = "Avg_End-to-End Delay.png"
-OUTPUT_TOTAL_RTT = "Total_End-to-End Delay.png"
+OUTPUT_AVG_RTT   = "Avg_End-to-End_Delay_with_multi_attacker.jpg"
+OUTPUT_TOTAL_RTT = "Total_End-to-End_Delay_with_multi_attacker.jpg"
+
+# attack A1 = Zero Counter
+# attack A2 = CC Request
+
+plt.rcParams['font.family'] = 'Arial'
+LABELS = ["Without Attack", "With Attack A1", "With Attack A2"]
+
 
 # ==========================================
 # DATA LOADER
@@ -44,7 +51,7 @@ def plot_bars(plot_data, error_data, ylabel, output_file, value_fmt="{:.1f}"):
     hatches = ['//', '\\\\', 'xx']
     colors  = ['#2ca02c', '#1f77b4', '#d62728']
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(7, 5))
 
     bars_list = []
     
@@ -54,7 +61,7 @@ def plot_bars(plot_data, error_data, ylabel, output_file, value_fmt="{:.1f}"):
             yerr=error_data[label],
             capsize=4,
             error_kw={'elinewidth': 1.5, 'capthick': 1.5, 'ecolor': 'black'},
-            label=label, 
+            label=LABELS[i],
             color='white',         
             edgecolor=colors[i],   
             hatch=hatches[i],      
@@ -64,38 +71,44 @@ def plot_bars(plot_data, error_data, ylabel, output_file, value_fmt="{:.1f}"):
         bars_list.append(bars)
 
     # X-Label update kiya
-    ax.set_xlabel('Number of Attackers', fontsize=12, fontweight='bold')
-    ax.set_ylabel(ylabel, fontsize=12, fontweight='bold')
+    ax.set_xlabel('Number of Attackers', fontsize=15)
+    ax.set_ylabel(ylabel, fontsize=15)
+    ax.set_ylim(bottom=100, top=1000)
     ax.set_xticks(x)
     ax.set_xticklabels([str(n) for n in EXPECTED_ATTACKERS])
 
+   # X-axis and Y-axis numerical tick labels
+    ax.tick_params(axis='both', labelsize=13)
+
     ax.ticklabel_format(style='plain', axis='y')
-    ax.legend(title="Scenarios", fontsize=10, loc='upper left')
+    # ax.legend(title="Scenarios", fontsize=10, loc='upper left')
+    ax.legend( fontsize=12, loc='lower center', bbox_to_anchor=(0.5, 1), ncol=3)
     ax.grid(axis='y', linestyle='--', alpha=0.7, zorder=0)
 
-    for i, bars in enumerate(bars_list):
-        scenario_key = list(CSV_FILES.keys())[i]
-        scenario_cis = error_data[scenario_key]
+    # for i, bars in enumerate(bars_list):
+    #     scenario_key = list(CSV_FILES.keys())[i]
+    #     scenario_cis = error_data[scenario_key]
         
-        for j, bar in enumerate(bars):
-            height = bar.get_height()
-            current_ci = scenario_cis[j]
+    #     for j, bar in enumerate(bars):
+    #         height = bar.get_height()
+    #         current_ci = scenario_cis[j]
             
-            if height > 0:
-                ci_offset = 0 if np.isnan(current_ci) else current_ci
-                text_y = height + ci_offset + (height * 0.02)
+    #         if height > 0:
+    #             ci_offset = 0 if np.isnan(current_ci) else current_ci
+    #             text_y = height + ci_offset + (height * 0.02)
                 
-                ax.text(
-                    bar.get_x() + bar.get_width() / 2.,
-                    text_y,
-                    value_fmt.format(height),
-                    ha='center', va='bottom',
-                    fontsize=9, rotation=45, fontweight='bold'
-                )
+    #             ax.text(
+    #                 bar.get_x() + bar.get_width() / 2.,
+    #                 text_y,
+    #                 value_fmt.format(height),
+    #                 ha='center', va='bottom',
+    #                 fontsize=9, rotation=45, fontweight='bold'
+    #             )
 
-    ax.margins(y=0.15)
+    ax.margins(y=0.05)
     plt.tight_layout()
-    plt.savefig(output_file, dpi=300)
+    # plt.savefig(output_file, dpi=1000)
+    plt.savefig(output_file, format='jpg', dpi=1000)
     plt.close()
     print(f"  Saved: '{output_file}'")
 

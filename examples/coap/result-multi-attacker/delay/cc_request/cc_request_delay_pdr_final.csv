@@ -1,0 +1,4 @@
+Attacker_Count,Valid_Runs_Averaged,Overall_Avg_RTT(ms),CI_Avg_RTT(ms),Overall_Total_RTT(ms),CI_Total_RTT(ms),Overall_Avg_PDR(%),CI_Avg_PDR(%),Overall_Total_PDR(%),CI_Total_PDR(%),Overall_Buffer_Occupancy(%),CI_Buffer_Occupancy(%),Avg_Total_Sent,CI_Total_Sent,Avg_Total_Acked,CI_Total_Acked
+1,10,354.491,120.876,327377.5,111037.47,100.0,0.0,100.0,0.0,0.0,0.0,925.0,2.5,925.0,2.5
+3,10,644.226,155.349,588325.0,139697.092,100.0,0.0,100.0,0.0,0.0,0.0,917.5,3.7,917.5,3.7
+5,10,773.517,205.025,705962.1,188293.279,100.0,0.0,100.0,0.0,0.0,0.0,916.6,3.9,916.6,3.9

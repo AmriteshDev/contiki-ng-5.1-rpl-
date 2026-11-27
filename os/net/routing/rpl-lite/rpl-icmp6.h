@@ -39,8 +39,8 @@
  * \author Simon Duquennoy <simon.duquennoy@inria.fr>
  */
 
- #ifndef RPL_ICMP6_H_
- #define RPL_ICMP6_H_
+#ifndef RPL_ICMP6_H_
+#define RPL_ICMP6_H_
 
 #include "uip.h"
 #include "uip-ds6.h"
@@ -49,7 +49,8 @@
 /********** Data structures **********/
 
 /* Logical representation of a DAG Information Object (DIO.) */
-struct rpl_dio {
+struct rpl_dio
+{
   uip_ipaddr_t dag_id;
   rpl_ocp_t ocp;
   rpl_rank_t rank;
@@ -73,7 +74,8 @@ struct rpl_dio {
 typedef struct rpl_dio rpl_dio_t;
 
 /* Logical representation of a Destination Advertisement Object (DAO.) */
-struct rpl_dao {
+struct rpl_dao
+{
   uip_ipaddr_t parent_addr;
   uip_ipaddr_t prefix;
   uint16_t sequence;
@@ -84,6 +86,26 @@ struct rpl_dao {
 };
 typedef struct rpl_dao rpl_dao_t;
 
+/* ===== RPL Control Packet Counters ===== */
+typedef struct
+{
+  uint32_t dis_tx;
+  uint32_t dis_rx;
+  uint32_t dio_tx;
+  uint32_t dio_rx;
+  uint32_t dao_tx;
+  uint32_t dao_rx;
+  uint32_t dao_ack_tx;
+  uint32_t dao_ack_rx;
+  uint32_t cc_req_tx;
+  uint32_t cc_req_rx;
+  uint32_t cc_resp_tx;
+  uint32_t cc_resp_rx;
+} rpl_ctrl_stats_t;
+
+extern rpl_ctrl_stats_t rpl_ctrl_stats;
+/* ======================================= */
+
 /********** Public functions **********/
 
 /**
@@ -93,7 +115,7 @@ typedef struct rpl_dao rpl_dao_t;
  * \param reason What triggered the update (maps to RPL packet types)
  * \param data Generic pointer, used for instance to store parsed DIO data
  * \return A pointer to the new neighbor cache entry, NULL if there was no space left.
-*/
+ */
 uip_ds6_nbr_t *rpl_icmp6_update_nbr_table(uip_ipaddr_t *from, nbr_table_reason_t reason, void *data);
 
 /**
@@ -101,7 +123,7 @@ uip_ds6_nbr_t *rpl_icmp6_update_nbr_table(uip_ipaddr_t *from, nbr_table_reason_t
  *
  * \param addr The link-local address of the target host, if any.
  * Else, a multicast DIS will be sent.
-*/
+ */
 void rpl_icmp6_dis_output(uip_ipaddr_t *addr);
 
 /**
@@ -109,7 +131,7 @@ void rpl_icmp6_dis_output(uip_ipaddr_t *addr);
  *
  * \param uc_addr The link-local address of the target host, if any.
  * Else, a multicast DIO will be sent.
-*/
+ */
 void rpl_icmp6_dio_output(uip_ipaddr_t *uc_addr);
 
 /**
@@ -117,7 +139,7 @@ void rpl_icmp6_dio_output(uip_ipaddr_t *uc_addr);
  * current preferred parent, and with our global address as prefix.
  *
  * \param lifetime The DAO lifetime. Use 0 to send a No-path DAO
-*/
+ */
 void rpl_icmp6_dao_output(uint8_t lifetime);
 
 /**
@@ -127,15 +149,15 @@ void rpl_icmp6_dao_output(uint8_t lifetime);
  * \param dest The DAO-ACK destination (was source of the DAO)
  * \param sequence The sequence number of the DAO being ACKed
  * \param status The status of the DAO-ACK (see RPL_DAO_ACK_* defines)
-*/
+ */
 void rpl_icmp6_dao_ack_output(uip_ipaddr_t *dest, uint8_t sequence, uint8_t status);
 
 /**
  * Initializes rpl-icmp6 module, registers ICMPv6 handlers for all
  * RPL ICMPv6 messages: DIO, DIS, DAO and DAO-ACK
-*/
+ */
 void rpl_icmp6_init(void);
 
- /** @} */
+/** @} */
 
 #endif /* RPL_ICMP6_H_ */

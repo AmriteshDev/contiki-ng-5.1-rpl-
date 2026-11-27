@@ -8,8 +8,8 @@ from collections import defaultdict
 # ==========================================
 SCENARIO_NAME = "zero_counter"
 ALL_NODE_COUNTS = [20, 40, 60, 80, 100]
-TOTAL_RUNS = 7
-BASE_LOG_DIR = "../../logs/zero_counter"
+TOTAL_RUNS = 10
+BASE_LOG_DIR = "../../logs1/zero_counter"
 
 
 # ==========================================
@@ -83,15 +83,6 @@ def parse_and_compute_metrics(filename):
                 nodes_data[node_id]['timeouts'] += 1
                 continue
 
-            # STATS line -> Contains Buffer status
-            m = STATS_PAT.search(line)
-            if m:
-                node_id = int(m.group(2))
-                g_current = int(m.group(3))
-                g_max = int(m.group(4))
-                nodes_data[node_id]['g_queue_samples'].append((g_current, g_max))
-                continue
-
     # Identify Valid Nodes
     total_nodes_in_log = len(all_node_ids)
     valid_node_ids = all_node_ids - attacker_ids
@@ -105,7 +96,8 @@ def parse_and_compute_metrics(filename):
     total_sent = 0
     total_acked = 0
     all_g_ratios = []
-    node_pdrs = [] # --- UPDATE 1: Har node ka alag PDR store karne ke liye naya list ---
+    node_pdrs = [] 
+    node_avg_rtts = []
 
     # Calculate only for legitimate nodes
     for nid, d in nodes_data.items():
@@ -113,6 +105,11 @@ def parse_and_compute_metrics(filename):
             all_rtts.extend(d['rtts'])
             total_sent += d['final_sent']
             total_acked += d['final_acked']
+
+            # --- NAYA LOGIC: Individual Node Average RTT ---
+            if d['rtts']:
+                node_avg = sum(d['rtts']) / len(d['rtts'])
+                node_avg_rtts.append(node_avg)
             
             # --- UPDATE 2: Individual Node PDR calculate karna (Average PDR nikalne ke liye) ---
             if d['final_sent'] > 0:
@@ -123,11 +120,11 @@ def parse_and_compute_metrics(filename):
                     all_g_ratios.append(cur / mx * 100)
 
     # --- UPDATE 3: Naye aur purane metrics ek sath calculate ho rahe hain ---
-    avg_rtt = sum(all_rtts) / len(all_rtts) if all_rtts else 0.0
-    total_rtt = sum(all_rtts) # NAYA: Total RTT
+    avg_rtt = sum(node_avg_rtts) / len(node_avg_rtts) if node_avg_rtts else 0.0
+    total_rtt = sum(all_rtts)
     
     total_pdr = (total_acked / total_sent * 100) if total_sent > 0 else 0.0 # Puraane network_pdr ka naam change kiya
-    avg_pdr = sum(node_pdrs) / len(node_pdrs) if node_pdrs else 0.0 # NAYA: Average PDR
+    avg_pdr = sum(node_pdrs) / len(node_pdrs) if node_pdrs else 0.0
     
     avg_g_occ = sum(all_g_ratios) / len(all_g_ratios) if all_g_ratios else 0.0
     

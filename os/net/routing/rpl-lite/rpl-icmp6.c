@@ -158,8 +158,13 @@ typedef struct rpl_sec_section
 
 static uint8_t rpl_key[16] = RPL_SECURITY_K;
 static uint32_t rpl_sec_counter = 0;
+
 static rpl_sec_section_t rpl_last_dis;
 #endif /* RPL_SECURITY */
+/* ===== RPL Control Packet Counters ===== */
+
+rpl_ctrl_stats_t rpl_ctrl_stats = {0};
+/* ======================================= */
 
 /*---------------------------------------------------------------------------*/
 /* Initialize RPL ICMPv6 message handlers */
@@ -251,6 +256,8 @@ add_security_section(uint8_t timestamp, uint8_t kim, uint8_t sec_lvl, uint8_t ke
   buffer[len++] |= sec_lvl;
 
   buffer[len++] = 0; /* Flags */
+
+  // writing the rpl_sec_counter (security counter) value to security header buffer
 
   set32(buffer, len, rpl_sec_counter);
   len += 4;
@@ -471,12 +478,15 @@ rpl_remove_header(void)
 static void
 dis_input(void)
 {
+
   /* 1. VARIABLES KO GLOBAL SCOPE MEIN LAAYEIN */
   uint8_t buffer_length;
   uint8_t *buffer = UIP_ICMP_PAYLOAD;
   int sec_len = 0;
   int pos = 0;
   uip_ipaddr_t from;
+
+  rpl_ctrl_stats.dis_rx++;
 
   if (!curr_instance.used)
   {
@@ -574,7 +584,8 @@ dis_input(void)
   {
     if (nbr != NULL)
     {
-      /* CASE 1: Purana neighbor reboot hua hai. CC Responce bhej kar resync initiate karo. */
+
+      //  old neighbor got rebooted, send him cc responce and counter value so that he can resycn (initate re-sycn)
 
       LOG_INFO("RPL Security: Incoming Counter is zero, indicating possible node reset from ");
       LOG_INFO_6ADDR(&from);
@@ -582,6 +593,10 @@ dis_input(void)
       LOG_INFO_(" | Fields: Counter = %" PRIu32 ", KeyIdx = %u. Initiating Resync (CC Response).\n", counter, key_index);
 
       uint16_t out_nonce = random_rand();
+
+      // send the cc responce after getting zero in security counter, with currect watermark(sec_counter)/destination counter value
+
+      // so the  sending code call cc_output and it will go to cc_input as receiving node(in  our case victim node), so at receiving node cc_input will be called.
 
       cc_output(&from, RPL_CC_RESPONSE, out_nonce, nbr->sec_counter,
                 curr_instance.used ? curr_instance.instance_id : 0,
@@ -592,7 +607,7 @@ dis_input(void)
   }
   else
   {
-    /* Normal Replay Check (Jab counter 0 nahi hai) */
+    /* Normal Replay Check (when counter is not 0) */
     if (nbr != NULL)
     {
       /* Duplicate multicast copy - same counter, silently discard */
@@ -602,21 +617,19 @@ dis_input(void)
       }
       if (counter < nbr->sec_counter)
       {
-        /* RFC 6550 Sec 10.7: Replay protection violation. */
-        LOG_ERR("RPL Security: Replay protection violation. Incoming Counter (%" PRIu32 ") is <= Stored Watermark (%" PRIu32 "). Discarding message.\n", counter, nbr->sec_counter);
+        /*Replay protection violation. */
+        LOG_ERR("Replay protection violation. Incoming Counter (%" PRIu32 ") is <= Stored Watermark (%" PRIu32 "). Discarding message.\n", counter, nbr->sec_counter);
         goto discard;
       }
       else
       {
-        LOG_INFO("RPL Security: Counter validation successful. Updating Stored Watermark to %" PRIu32 ".\n", counter);
+        LOG_INFO("Counter validation successful. Updating Stored Watermark to %" PRIu32 ".\n", counter);
         nbr->sec_counter = counter;
       }
     }
     else
     {
-      LOG_INFO("RFC6550-SEC: New Neighbor detected with valid counter: %" PRIu32 ".\n", counter);
-      /* Dhyan rahe: Jab naya neighbor pehli baar accept ho raha hai, toh base parsing
-         (jaise rpl_process_dio) ke baad nbr->sec_counter = counter; zaroor set ho jaye */
+      LOG_INFO("New Neighbor detected with valid counter: %" PRIu32 ".\n", counter);
     }
   }
   /* --- REPLAY PROTECTION & RESYNC CHECK END --- */
@@ -699,6 +712,8 @@ void rpl_icmp6_dis_output(uip_ipaddr_t *addr)
 
 #if RPL_SECURITY
   /* 1. Add Security Header */
+  // add_security_section function is use to set the security counter value in DIS
+  // current global counter-(rpl_sec_counter) and pass it to security header
   sec_len = add_security_section(RPL_TIMESTAMP_0, RPL_KIM_0,
                                  RPL_SEC_LVL, RPL_KEY_INDEX_0);
   pos += sec_len;
@@ -744,9 +759,11 @@ void rpl_icmp6_dis_output(uip_ipaddr_t *addr)
   pos += mic_len;
 
   /* 5. Send secure DIS */
+  rpl_ctrl_stats.dis_tx++;
   uip_icmp6_send(addr, ICMP6_RPL, RPL_CODE_SEC_DIS, pos);
 #else
   /* Standard Unsecured DIS */
+  rpl_ctrl_stats.dis_tx++;
   uip_icmp6_send(addr, ICMP6_RPL, RPL_CODE_DIS, pos);
 #endif
 }
@@ -754,6 +771,7 @@ void rpl_icmp6_dis_output(uip_ipaddr_t *addr)
 static void
 dio_input(void)
 {
+
   unsigned char *buffer;
   uint16_t buffer_length;
   rpl_dio_t dio;
@@ -771,6 +789,8 @@ dio_input(void)
 #else
   int sec_len = 0;
 #endif
+
+  rpl_ctrl_stats.dio_rx++; /* DIO RX counter */
 
   memset(&dio, 0, sizeof(dio));
 
@@ -1322,8 +1342,10 @@ void rpl_icmp6_dio_output(uip_ipaddr_t *uc_addr)
   mic_len = sec_aead(ccm_nonce, pos - sec_len, sec_len, sec_lvl, RPL_ENCRYPT);
   pos += mic_len;
 
+  rpl_ctrl_stats.dio_tx++;
   uip_icmp6_send(addr, ICMP6_RPL, RPL_CODE_SEC_DIO, pos);
 #else
+  rpl_ctrl_stats.dio_tx++;
   uip_icmp6_send(addr, ICMP6_RPL, RPL_CODE_DIO, pos);
 #endif
 }
@@ -1331,6 +1353,7 @@ void rpl_icmp6_dio_output(uip_ipaddr_t *uc_addr)
 static void
 dao_input(void)
 {
+
   struct rpl_dao dao;
   uint8_t subopt_type;
   unsigned char *buffer;
@@ -1339,6 +1362,8 @@ dao_input(void)
   int len;
   int i;
   uip_ipaddr_t from;
+
+  rpl_ctrl_stats.dao_rx++;
 
 #if RPL_SECURITY
   int sec_len = 0;
@@ -1749,8 +1774,10 @@ void rpl_icmp6_dao_output(uint8_t lifetime)
   pos += mic_len;
 
   /* Send Secure DAO to root (IPv6 address is DAG ID) */
+  rpl_ctrl_stats.dao_tx++;
   uip_icmp6_send(&curr_instance.dag.dag_id, ICMP6_RPL, RPL_CODE_SEC_DAO, pos);
 #else
+  rpl_ctrl_stats.dao_tx++;
   /* Send Unsecure DAO to root (IPv6 address is DAG ID) */
   uip_icmp6_send(&curr_instance.dag.dag_id, ICMP6_RPL, RPL_CODE_DAO, pos);
 #endif
@@ -1761,11 +1788,13 @@ void rpl_icmp6_dao_output(uint8_t lifetime)
 static void
 dao_ack_input(void)
 {
+
   uint8_t *buffer;
   uint8_t instance_id;
   uint8_t sequence;
   uint8_t status;
 
+  rpl_ctrl_stats.dao_ack_rx++;
 #if RPL_SECURITY
   int sec_len = 0;
   int pos = 0;
@@ -2003,9 +2032,10 @@ void rpl_icmp6_dao_ack_output(uip_ipaddr_t *dest, uint8_t sequence, uint8_t stat
 
   mic_len = sec_aead(ccm_nonce, pos - sec_len, sec_len, RPL_SEC_LVL, RPL_ENCRYPT);
   pos += mic_len;
-
+  rpl_ctrl_stats.dao_ack_tx++;
   uip_icmp6_send(dest, ICMP6_RPL, RPL_CODE_SEC_DAO_ACK, pos);
 #else
+  rpl_ctrl_stats.dao_ack_tx++;
   uip_icmp6_send(dest, ICMP6_RPL, RPL_CODE_DAO_ACK, pos);
 #endif
 }
@@ -2029,6 +2059,7 @@ static void cc_output(uip_ipaddr_t *addr, uint8_t type, uint16_t nonce, uint32_t
 
   if (type == RPL_CC_REQUEST)
   {
+
     LOG_INFO("RPL CC: [TX REQUEST] to ");
     LOG_INFO_6ADDR(addr);
     LOG_INFO_(" | Payload: [Nonce=%u, Our Estimate of Peer's Counter(Destination Counter)=%" PRIu32 ", InstanceID=%u]\n",
@@ -2036,6 +2067,7 @@ static void cc_output(uip_ipaddr_t *addr, uint8_t type, uint16_t nonce, uint32_t
   }
   else if (type == RPL_CC_RESPONSE)
   {
+
     LOG_INFO("RPL CC: [TX RESPONSE] to ");
     LOG_INFO_6ADDR(addr);
     LOG_INFO_(" | Payload: [Echoed Nonce=%u, Peer's Counter Stored By Us(Stored Watermark)=%" PRIu32 ", InstanceID=%u]\n",
@@ -2097,6 +2129,16 @@ static void cc_output(uip_ipaddr_t *addr, uint8_t type, uint16_t nonce, uint32_t
 
   mic_len = sec_aead(ccm_nonce, pos - sec_len, sec_len, RPL_SEC_LVL, RPL_ENCRYPT);
   pos += mic_len;
+
+  /* Count outgoing CC packets */
+  if (type == RPL_CC_REQUEST)
+  {
+    rpl_ctrl_stats.cc_req_tx++;
+  }
+  else if (type == RPL_CC_RESPONSE)
+  {
+    rpl_ctrl_stats.cc_resp_tx++;
+  }
 
   uip_icmp6_send(addr, ICMP6_RPL, RPL_CODE_CC, pos);
 }
@@ -2215,6 +2257,15 @@ cc_input(void)
   }
 
   type = (buffer[pos] & 0x80) ? RPL_CC_RESPONSE : RPL_CC_REQUEST;
+
+  if (type == RPL_CC_REQUEST)
+  {
+    rpl_ctrl_stats.cc_req_rx++;
+  }
+  else if (type == RPL_CC_RESPONSE)
+  {
+    rpl_ctrl_stats.cc_resp_rx++;
+  }
   pos += 1; /* Skip the single R-flag/Flags byte */
 
   nonce = get16(buffer, pos);
@@ -2291,6 +2342,7 @@ cc_input(void)
 
   if (type == RPL_CC_REQUEST)
   {
+
     LOG_INFO("RPL CC: Received CC Request from ");
     LOG_INFO_6ADDR(&from);
 
@@ -2303,11 +2355,14 @@ cc_input(void)
     {
       peer_stored_watermark = nbr->sec_counter;
     }
+
+    // sending back cc responce for cc challenge/request
     cc_output(&from, RPL_CC_RESPONSE, nonce, peer_stored_watermark, instance_id, &dag_id);
     // LOG_INFO("RPL CC: Transmitting CC Response. Echoing CC Nonce: %u and providing Stored Watermark: %" PRIu32 "\n", nonce, peer_stored_watermark);
   }
   else if (type == RPL_CC_RESPONSE)
   {
+
     LOG_INFO("RPL CC: Received CC Response from ");
     LOG_INFO_6ADDR(&from);
 

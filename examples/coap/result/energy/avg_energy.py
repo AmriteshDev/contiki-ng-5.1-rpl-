@@ -12,8 +12,14 @@ CSV_FILES = {
     "CC Request": "cc_request/generate_csv/cc_request_energy_final.csv"        
 }
 
-OUTPUT_IMAGE = "Average_TX_Energy_Comparison_with_CI.png"
-EXPECTED_NODES = [20, 40, 60, 80, 100] 
+OUTPUT_IMAGE = "Average_TX_Energy_Comparison.jpg"
+EXPECTED_NODES = [20, 40, 60, 80, 100]
+
+# attack A1 = Zero Counter
+# attack A2 = CC Request
+
+plt.rcParams['font.family'] = 'Arial'
+LABELS = ["Without Attack", "With Attack A1", "With Attack A2"]
 
 def get_total_avg_energy(filepath):
     """CSV se Nodes, Average Energy aur CI ko dictionary me extract karta hai"""
@@ -62,9 +68,9 @@ def plot_graph():
 
     # Set up the bar graph positions
     x = np.arange(len(EXPECTED_NODES))
-    width = 0.25 # Teen bars ke liye 0.25 width
+    width = 0.26 # Teen bars ke liye 0.25 width
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(8, 5))
 
     offsets = [-width, 0, width]
     hatches = ['//', '\\\\', 'xx']
@@ -79,7 +85,7 @@ def plot_graph():
             yerr=error_data[label],   # Error bars ki height
             capsize=4,                # Error bar ki upper aur lower line (cap) ka size
             error_kw={'elinewidth': 1.5, 'capthick': 1.5, 'ecolor': 'black'}, # Error bar styling
-            label=label, 
+            label=LABELS[i],
             color='white',         
             edgecolor=colors[i],   
             hatch=hatches[i],      
@@ -88,35 +94,43 @@ def plot_graph():
         )
         bars_list.append(bars)
  
-    ax.set_xlabel('Number of Nodes', fontsize=12, fontweight='bold')
-    ax.set_ylabel('Average TX Energy Consumption (mJ)', fontsize=12, fontweight='bold')
+    ax.set_xlabel('Number of Nodes', fontsize=15)
+    ax.set_ylabel('Average TX Energy Consumption (mJ)', fontsize=15)
+
+    ax.set_ylim(bottom=10, top=55)
     
     ax.set_xticks(x)
     ax.set_xticklabels([str(n) for n in EXPECTED_NODES])
-    ax.legend(title="Scenarios", fontsize=10, loc='upper left')
+    # X-axis and Y-axis numerical tick labels
+    ax.tick_params(axis='both', labelsize=13)
+
+    ax.ticklabel_format(style='plain', axis='y')
+    # ax.legend(title="Scenarios", fontsize=10, loc='upper left')
+    ax.legend( fontsize=14, loc='lower center', bbox_to_anchor=(0.5, 1), ncol=3)
     ax.grid(axis='y', linestyle='--', alpha=0.7, zorder=0)
 
     # Values likhne ke liye loop
-    for i, bars in enumerate(bars_list):
-        scenario_key = list(CSV_FILES.keys())[i]
-        scenario_cis = error_data[scenario_key]
+    # for i, bars in enumerate(bars_list):
+    #     scenario_key = list(CSV_FILES.keys())[i]
+    #     scenario_cis = error_data[scenario_key]
         
-        for j, bar in enumerate(bars):
-            height = bar.get_height()
-            current_ci = scenario_cis[j]
-            if height > 0:
-                # Agar CI 'NaN' hai (jaise single run case mein), to text position ke liye ci_offset = 0 lenge
-                ci_offset = 0 if np.isnan(current_ci) else current_ci
+    #     for j, bar in enumerate(bars):
+    #         height = bar.get_height()
+    #         current_ci = scenario_cis[j]
+    #         if height > 0:
+    #             # Agar CI 'NaN' hai (jaise single run case mein), to text position ke liye ci_offset = 0 lenge
+    #             ci_offset = 0 if np.isnan(current_ci) else current_ci
                 
-                # Text ko error bar ke cap ke thoda upar rakhenge
-                text_y = height + ci_offset + (height * 0.02)
-                ax.text(bar.get_x() + bar.get_width()/2., text_y,
-                        f'{height:.1f}', ha='center', va='bottom', fontsize=9, rotation=45, fontweight='bold')
+    #             # Text ko error bar ke cap ke thoda upar rakhenge
+    #             text_y = height + ci_offset + (height * 0.02)
+    #             ax.text(bar.get_x() + bar.get_width()/2., text_y,
+    #                     f'{height:.1f}', ha='center', va='bottom', fontsize=9, rotation=45, fontweight='bold')
 
     # Save Graph
-    ax.margins(y=0.15)
+    ax.margins(y=0.05)
     plt.tight_layout()
-    plt.savefig(OUTPUT_IMAGE, dpi=300)
+    # plt.savefig(OUTPUT_IMAGE, dpi=1000)
+    plt.savefig(OUTPUT_IMAGE, format='jpg', dpi=1000)
     print(f"\nGraph successfully saved as '{OUTPUT_IMAGE}'")
 
 if __name__ == "__main__":

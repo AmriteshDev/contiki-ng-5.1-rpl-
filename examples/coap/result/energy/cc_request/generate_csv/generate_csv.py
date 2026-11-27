@@ -10,13 +10,13 @@ SCENARIO_NAME = "cc_request_avg"
 ALL_NODE_COUNTS = [20, 40, 60, 80, 100]  # Defines all node cases at once
 
 # Yahan aap apne total runs define kar sakte hain
-TOTAL_RUNS = 8
+TOTAL_RUNS = 10
 
 # --- DIRECTORY CONFIGURATION ---
 # Since your script is in: .../result/energy/cc_request/generate_csv/
 # And logs are in:         .../result/logs/cc_request/
 # We go up 3 levels (../../..) to reach the 'result' folder, then into logs.
-BASE_LOG_DIR = "../../../logs/cc_request"
+BASE_LOG_DIR = "../../../logs1/cc_request"
 
 
 # ==========================================

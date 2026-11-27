@@ -13,6 +13,8 @@
 #include "net/mac/tsch/tsch.h"
 #include "net/routing/routing.h"
 #include "lib/random.h"
+#include "net/routing/rpl-lite/rpl-icmp6.h"
+#include "net/routing/rpl-lite/rpl-neighbor.h"
 #include "sys/log.h"
 // #include "net/mac/tsch/tsch-queue.h"
 // #include "net/queuebuf.h"
@@ -23,6 +25,20 @@
 #define SERVER_EP "coap://[fd00::201:1:1:1]"
 
 #define TOGGLE_INTERVAL (60 * CLOCK_SECOND)
+
+void log_attacker_neighbors(void)
+{
+  rpl_nbr_t *nbr = nbr_table_head(rpl_neighbors);
+  while (nbr != NULL)
+  {
+    uip_ipaddr_t *ip = rpl_neighbor_get_ipaddr(nbr);
+    if (ip != NULL)
+    {
+      printf("[NEIGHBOR_LOG] Attacker: %u, Neighbor: %u\n", node_id, ip->u8[15]);
+    }
+    nbr = nbr_table_next(rpl_neighbors, nbr);
+  }
+}
 
 #if ATTACK_MODE == 1
 extern volatile uint8_t cc_response_arrived_zero;
@@ -151,6 +167,18 @@ PROCESS_THREAD(er_example_attacker, ev, data)
       send_time = clock_time();
       /* Send CoAP request and wait for ACK/Response */
       COAP_BLOCKING_REQUEST(&server_ep, request, client_chunk_handler);
+
+      printf("[CTRL_OVERHEAD] node=%u | "
+             "DIS(tx=%u,rx=%u) | DIO(tx=%u,rx=%u) | "
+             "DAO(tx=%u,rx=%u) | DAOACK(tx=%u,rx=%u) | "
+             "CC_REQ(tx=%u,rx=%u) | CC_RESP(tx=%u,rx=%u)\n",
+             node_id,
+             rpl_ctrl_stats.dis_tx, rpl_ctrl_stats.dis_rx,
+             rpl_ctrl_stats.dio_tx, rpl_ctrl_stats.dio_rx,
+             rpl_ctrl_stats.dao_tx, rpl_ctrl_stats.dao_rx,
+             rpl_ctrl_stats.dao_ack_tx, rpl_ctrl_stats.dao_ack_rx,
+             rpl_ctrl_stats.cc_req_tx, rpl_ctrl_stats.cc_req_rx,
+             rpl_ctrl_stats.cc_resp_tx, rpl_ctrl_stats.cc_resp_rx);
 
       printf(" Request Finished \n");
     }
@@ -282,6 +310,8 @@ PROCESS_THREAD(attack_process, ev, data)
     {
       first_attack_fired = 1;
       etimer_stop(&first_attack_timer);
+
+      log_attacker_neighbors();
 
 #if ATTACK_MODE == 1
       LOG_INFO("Triggering First Zero Counter Attack (Scenario 3).\n");

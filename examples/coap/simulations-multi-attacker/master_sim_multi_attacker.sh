@@ -6,7 +6,7 @@
 COOJA_DIR="/home/amritesh/contiki-ng-5.1_rpl/tools/cooja"
 CSC_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/simulations-multi-attacker"
 
-# Base directory for logs[cite: 9]
+# Base directory for logs
 BASE_LOG_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/result-multi-attacker/logs"
 
 ATTACKER_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/coap-example-attacker"
@@ -14,9 +14,11 @@ SERVER_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/coap-example-server"
 CLIENT_DIR="/home/amritesh/contiki-ng-5.1_rpl/examples/coap/coap-example-client" 
 
 SCENARIOS=("normal" "cc_request" "zero_counter")
-# Aapke screenshots mein attack1, attack2, attack3 hain, isliye array ko 1, 2, 3 kar diya hai[cite: 9]
-ATTACKERS=(1 3 5) 
-TOTAL_RUNS=5 # Screenshot mein 5 runs dikh rahe hain[cite: 10]
+#SCENARIOS=("zero_counter")
+# Attackers list
+ATTACKERS=(1 3 5)
+#ATTACKERS=(5)
+TOTAL_RUNS=10
 NODE=60
 
 # ==========================================
@@ -58,7 +60,7 @@ do
   
   for a in "${ATTACKERS[@]}"
   do
-    # Yahan attack1, attack2 folder create hoga[cite: 9]
+    # Yahan attack folder create hoga logs ke andar
     mkdir -p "$BASE_LOG_DIR/$s/attack${a}"
     
     for r in $(seq 1 $TOTAL_RUNS)
@@ -66,10 +68,10 @@ do
       CURRENT_SIM=$((CURRENT_SIM + 1))
       PERCENT=$((CURRENT_SIM * 100 / TOTAL_SIMULATIONS))
       
-      SEED="${RANDOM}${RANDOM}"
-      CSC_FILE="$CSC_DIR/$s/${s}_${a}.csc"
+      # CHANGE 1: CSC file ab nayi directory structure (attack folder) aur run number ke hisaab se read hogi
+      CSC_FILE="$CSC_DIR/$s/attack${a}/${s}_${r}.csc"
       
-      # Exact log file format as requested: log60_1.txt, log60_2.txt[cite: 10]
+      # Exact log file format as requested: log60_1.txt, log60_2.txt
       LOG_FILE="$BASE_LOG_DIR/$s/attack${a}/log60_${r}.txt"
       
       echo ""
@@ -86,7 +88,8 @@ do
       cd "$COOJA_DIR"
       rm -f COOJA.testlog
       
-      ./gradlew run --no-daemon --args="--no-gui --random-seed=$SEED $CSC_FILE" > console_output.txt
+      # CHANGE 2: --random-seed argument hata diya gaya hai. Ab seed sirf CSC file se use hoga
+      ./gradlew run --no-daemon --args="--no-gui $CSC_FILE" > console_output.txt
       
       if [ -f "COOJA.testlog" ]; then
           mv COOJA.testlog "$LOG_FILE"

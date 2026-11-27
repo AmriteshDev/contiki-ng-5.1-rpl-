@@ -10,7 +10,7 @@ SCENARIO_NAME = "cc_request"
 # Nodes array ki jagah attackers array
 ATTACKERS = [1, 3, 5]
 FIXED_NODE_COUNT = 60
-TOTAL_RUNS = 5
+TOTAL_RUNS = 10
 # Logs multi-attacker root me /logs/normal ke andar hain
 BASE_LOG_DIR = "../../logs/cc_request"
 
@@ -97,6 +97,7 @@ def parse_and_compute_metrics(filename):
     total_acked = 0
     all_g_ratios = []
     node_pdrs = [] 
+    node_avg_rtts = []
 
     # Calculate only for legitimate nodes
     for nid, d in nodes_data.items():
@@ -104,6 +105,10 @@ def parse_and_compute_metrics(filename):
             all_rtts.extend(d['rtts'])
             total_sent += d['final_sent']
             total_acked += d['final_acked']
+
+            if d['rtts']:
+                node_avg = sum(d['rtts']) / len(d['rtts'])
+                node_avg_rtts.append(node_avg)
             
             if d['final_sent'] > 0:
                 node_pdrs.append((d['final_acked'] / d['final_sent']) * 100)
@@ -112,16 +117,16 @@ def parse_and_compute_metrics(filename):
                 if mx > 0:
                     all_g_ratios.append(cur / mx * 100)
 
-    avg_rtt = sum(all_rtts) / len(all_rtts) if all_rtts else 0.0
-    total_rtt = sum(all_rtts) 
+    avg_rtt = sum(node_avg_rtts) / len(node_avg_rtts) if node_avg_rtts else 0.0
+    total_rtt = sum(all_rtts)
     
     total_pdr = (total_acked / total_sent * 100) if total_sent > 0 else 0.0 
     avg_pdr = sum(node_pdrs) / len(node_pdrs) if node_pdrs else 0.0 
     
     avg_g_occ = sum(all_g_ratios) / len(all_g_ratios) if all_g_ratios else 0.0
     
-    atk_str = ";".join(str(a) for a in sorted(attacker_ids)) if attacker_ids else "NA"
-    vic_str = ";".join(str(v) for v in sorted(victim_ids)) if victim_ids else "NA"
+    atk_str = "|".join(str(a) for a in sorted(attacker_ids)) if attacker_ids else "NA"
+    vic_str = "|".join(str(v) for v in sorted(victim_ids)) if victim_ids else "NA"
 
     return (
         total_nodes_in_log, valid_nodes_count, atk_str, vic_str,
